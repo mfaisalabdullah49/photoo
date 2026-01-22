@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Muhammad Paisal Abdullah Photobooth</title>
+
+    <style>
+      body {
+        background: linear-gradient(120deg, #fde2e4, #fadadd, #e2d7ff, #fff1cc);
+        background-size: 300% 300%;
+        animation: pastelFlow 14s ease-in-out infinite;
+        color: #4a2c2c;
+        font-family: "Georgia", serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        overflow-x: hidden;
+      }
+
+      @keyframes pastelFlow {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23grain)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      body > * {
+        position: relative;
+        z-index: 2;
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin-bottom: 10px;
+      }
+
+      #camera-preview {
+        border: 4px solid #fff;
+        border-radius: 15px;
+        width: 320px;
+        height: 240px;
+        object-fit: cover;
+        background: black;
+        box-shadow: 0 0 30px rgba(255, 200, 200, 0.7);
+        transform: scaleX(-1); /* MIRROR SELFIE */
+      }
+
+      .controls {
+        margin-top: 15px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      button,
+      input {
+        padding: 8px 15px;
+        border-radius: 8px;
+        border: none;
+        background-color: #f6b1b1;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button.active {
+        background-color: #f29ca3;
+      }
+
+      .countdown {
+        font-size: 3rem;
+        position: absolute;
+        top: 30%;
+        background: rgba(255, 255, 255, 0.7);
+        padding: 10px 20px;
+        border-radius: 12px;
+        display: none;
+      }
+
+      #result-photos {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .result-photo {
+        width: 320px;
+        height: 240px;
+        object-fit: cover;
+        border-radius: 15px;
+        border: 5px solid #fff;
+      }
+
+      .take-photo-controls {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .take-photo-controls button {
+        padding: 12px 25px;
+        font-size: 1.1rem;
+        background-color: #f29ca3;
+        color: #4a2c2c;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(255, 120, 120, 0.3);
+        transition: all 0.3s ease;
+      }
+
+      .take-photo-controls button:hover {
+        background-color: #f6b1b1;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(255, 120, 120, 0.4);
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🌸 Muhammad Paisal Abdullah Photobooth 🌸</h1>
+
+    <video id="camera-preview" autoplay muted playsinline></video>
+    <div class="countdown" id="countdown">3</div>
+
+    <div class="controls">
+      <button data-count="3">3 Foto</button>
+      <button data-count="4" class="active">4 Foto</button>
+      <button data-count="6">6 Foto</button>
+
+      <button data-filter="none" class="active">Normal</button>
+      <button data-filter="sepia(40%)">Pastel</button>
+      <button data-filter="brightness(110%) saturate(120%)">Soft Glow</button>
+      <button data-filter="grayscale(100%)">B&W</button>
+      <button data-filter="blur(2px)">Blur</button>
+      <button data-filter="invert(100%)">Invert</button>
+      <button data-filter="hue-rotate(90deg)">Hue Rotate</button>
+      <button data-filter="contrast(150%)">High Contrast</button>
+
+      <input type="number" id="timerInput" value="3" min="0" max="10" />
+      <input
+        type="text"
+        id="nameInput"
+        value="Muhammad Paisal Abdullah Photobooth"
+      />
+    </div>
+
+    <div class="take-photo-controls">
+      <button id="takePhotoBtn">📸 Ambil Foto</button>
+    </div>
+
+    <div id="result-photos"></div>
+
+    <script>
+      const video = document.getElementById("camera-preview");
+      const countdown = document.getElementById("countdown");
+      const result = document.getElementById("result-photos");
+      const takeBtn = document.getElementById("takePhotoBtn");
+      const timerInput = document.getElementById("timerInput");
+      const nameInput = document.getElementById("nameInput");
+      const h1 = document.querySelector("h1");
+
+      let photoCount = 4;
+      let filter = "none";
+
+      nameInput.oninput = () => {
+        h1.textContent = "🌸 " + nameInput.value + " 🌸";
+        document.title = nameInput.value;
+      };
+
+      async function startCamera() {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+        });
+        video.srcObject = stream;
+      }
+      startCamera();
+
+      document.querySelectorAll("[data-count]").forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll("[data-count]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          photoCount = +btn.dataset.count;
+          result.innerHTML = "";
+        };
+      });
+
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll("[data-filter]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          filter = btn.dataset.filter;
+          video.style.filter = filter;
+        };
+      });
+
+      async function takePhoto() {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+
+        ctx.filter = filter;
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1); // BALIK LAGI BIAR HASIL NORMAL
+        ctx.drawImage(video, 0, 0);
+
+        return canvas.toDataURL();
+      }
+
+      async function start() {
+        result.innerHTML = "";
+        takeBtn.disabled = true;
+
+        for (let i = 0; i < photoCount; i++) {
+          for (let t = timerInput.value; t > 0; t--) {
+            countdown.textContent = t;
+            countdown.style.display = "block";
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+          countdown.style.display = "none";
+
+          const img = document.createElement("img");
+          img.src = await takePhoto();
+          img.className = "result-photo";
+          result.appendChild(img);
+        }
+
+        takeBtn.disabled = false;
+      }
+
+      takeBtn.onclick = start;
+    </script>
+  </body>
+</html>
